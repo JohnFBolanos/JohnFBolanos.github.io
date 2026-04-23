@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Envía tu Audio</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --border: #E2DDD6;
+    --text: #1A1A18;
+    --muted: #7A776F;
+    --accent: #2D6A4F;
+    --accent-light: #D8EDDF;
+    --danger: #C1440E;
+    --danger-light: #FBEEE9;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 2rem; }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 300;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .header h1 span { font-weight: 500; }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--accent);
+    background: var(--accent-light);
+    border-radius: 20px;
+    padding: 3px 10px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  /* Welcome card */
+  .welcome {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .welcome-title { font-size: 16px; font-weight: 500; margin-bottom: 0.6rem; }
+  .welcome-sub { font-size: 13px; color: var(--muted); margin-bottom: 0.75rem; line-height: 1.6; }
+  .welcome-list { list-style: none; margin-bottom: 0.75rem; }
+  .welcome-list li {
+    font-size: 13px; color: var(--muted);
+    padding: 3px 0; display: flex; gap: 8px; align-items: flex-start;
+  }
+  .welcome-list li::before { content: "—"; color: var(--accent); }
+  .welcome-closing { font-size: 13px; color: var(--muted); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+  }
+  .tab {
+    flex: 1; padding: 11px 8px;
+    text-align: center; font-size: 13px;
+    color: var(--muted); cursor: pointer;
+    background: none; border: none;
+    border-right: 1px solid var(--border);
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .tab:last-child { border-right: none; }
+  .tab.active { background: var(--text); color: #fff; font-weight: 500; }
+  .tab.done { color: var(--accent); }
+  .tab-num {
+    display: inline-flex; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--border);
+    align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 500; margin-right: 5px;
+    color: var(--muted); vertical-align: middle;
+  }
+  .tab.active .tab-num { background: rgba(255,255,255,0.25); color: #fff; }
+  .tab.done .tab-num { background: var(--accent); color: #fff; }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+  }
+
+  /* Fields */
+  .field { margin-bottom: 1.25rem; }
+  .field:last-of-type { margin-bottom: 0; }
+  .field label {
+    display: block; font-size: 12px; font-weight: 500;
+    color: var(--muted); margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    font-family: 'DM Mono', monospace;
+  }
+  .field select, .field input {
+    width: 100%; padding: 10px 14px;
+    font-size: 15px; font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text); outline: none;
+    appearance: none;
+    transition: border-color 0.15s;
+  }
+  .field select:focus, .field input:focus { border-color: var(--text); }
+
+  /* Confirm box */
+  .confirm {
+    margin-top: 8px; padding: 10px 14px;
+    border-radius: 8px; font-size: 14px;
+    background: var(--bg); color: var(--muted);
+    min-height: 40px; transition: all 0.2s;
+    font-family: 'DM Mono', monospace; font-size: 13px;
+  }
+  .confirm.found { background: var(--accent-light); color: var(--accent); }
+  .confirm.notfound { background: var(--danger-light); color: var(--danger); }
+
+  /* Buttons */
+  .btn {
+    width: 100%; padding: 13px;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text);
+    font-size: 15px; font-family: 'DM Sans', sans-serif;
+    cursor: pointer; margin-top: 1rem;
+    transition: all 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: var(--bg); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
+  .btn.primary:hover:not(:disabled) { opacity: 0.88; }
+  .btn.success { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+  .btn-back {
+    background: none; border: none; font-size: 13px;
+    color: var(--muted); cursor: pointer;
+    text-decoration: underline; display: block;
+    text-align: center; margin-top: 10px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* Recorder */
+  .recorder { display: flex; flex-direction: column; align-items: center; gap: 1.1rem; }
+  .waveform {
+    width: 100%; height: 64px;
+    border-radius: 8px; background: var(--bg);
+    display: flex; align-items: center;
+    justify-content: center; gap: 3px;
+    padding: 0 16px; overflow: hidden;
+  }
+  .bar { width: 3px; border-radius: 2px; background: var(--border); transition: height 0.08s ease; }
+  .timer {
+    font-size: 36px; font-weight: 300;
+    font-family: 'DM Mono', monospace;
+    color: var(--text); letter-spacing: 2px;
+  }
+  .rec-controls { display: flex; gap: 12px; align-items: center; width: 100%; }
+  .btn-rec {
+    width: 56px; height: 56px; min-width: 56px;
+    border-radius: 50%; border: 1px solid var(--border);
+    background: var(--surface); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .btn-rec:hover { background: var(--bg); }
+  .btn-rec.on { border-color: var(--danger); background: var(--danger-light); }
+  .dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--text); transition: all 0.2s;
+  }
+  .dot.on { background: var(--danger); border-radius: 4px; width: 14px; height: 14px; }
+  .btn-send {
+    flex: 1; padding: 14px;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text);
+    font-size: 15px; font-family: 'DM Sans', sans-serif;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-send:hover:not(:disabled) { background: var(--bg); }
+  .btn-send:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-send.ready { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .status {
+    font-size: 13px; color: var(--muted);
+    text-align: center; min-height: 20px;
+    font-family: 'DM Mono', monospace;
+  }
+  .status.ok { color: var(--accent); }
+  .status.err { color: var(--danger); }
+
+  /* Summary */
+  .summary {
+    background: var(--bg); border-radius: 8px;
+    padding: 12px 14px; font-size: 13px;
+    color: var(--muted); margin-bottom: 1.25rem;
+    line-height: 1.9; font-family: 'DM Mono', monospace;
+  }
+  .summary strong { color: var(--text); font-weight: 500; }
+
+  /* Google signin */
+  .google-wrap { display: flex; justify-content: center; margin-bottom: 1rem; }
+  .signin-note { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 0.75rem; }
+
+  /* Success screen */
+  .success-screen {
+    text-align: center; padding: 2rem 1rem;
+  }
+  .success-icon {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--accent-light); color: var(--accent);
+    font-size: 24px; display: flex; align-items: center;
+    justify-content: center; margin: 0 auto 1rem;
+  }
+  .success-screen h2 { font-size: 20px; font-weight: 500; margin-bottom: 0.5rem; }
+  .success-screen p { font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1>Envía tu <span>Audio</span></h1>
+    <span class="tag">Viernes · Semanal</span>
+  </div>
+
+  <div class="welcome">
+    <div class="welcome-title">👋 ¡Hola!</div>
+    <div class="welcome-sub">Cada viernes debes enviarme un audio de <strong>1 minuto</strong> contando:</div>
+    <ul class="welcome-list">
+      <li>¿Qué aprendiste esta semana?</li>
+      <li>¿Qué se te dificultó?</li>
+      <li>¿Cómo va el ritmo del curso?</li>
+    </ul>
+    <div class="welcome-closing">Primero dime, ¿de qué materia eres? 👇</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab1" onclick="goTab(1)">
+      <span class="tab-num" id="tn1">1</span>Materia
+    </button>
+    <button class="tab" id="tab2" onclick="goTab(2)">
+      <span class="tab-num" id="tn2">2</span>Identificación
+    </button>
+    <button class="tab" id="tab3" onclick="goTab(3)">
+      <span class="tab-num" id="tn3">3</span>Grabar
+    </button>
+  </div>
+
+  <!-- Panel 1 -->
+  <div class="panel active" id="panel1">
+    <div class="card">
+      <div class="field">
+        <label>Materia</label>
+        <select id="selMateria" onchange="onMateriaChange()">
+          <option value="">— Elige una materia —</option>
+          <option value="Programacion_1">Programación 1</option>
+          <option value="Inferencia">Inferencia</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Número de audio</label>
+        <select id="selAudio" onchange="checkP1()">
+          <option value="">— Elige el audio —</option>
+          <option value="1">Audio 1</option><option value="2">Audio 2</option>
+          <option value="3">Audio 3</option><option value="4">Audio 4</option>
+          <option value="5">Audio 5</option><option value="6">Audio 6</option>
+          <option value="7">Audio 7</option><option value="8">Audio 8</option>
+          <option value="9">Audio 9</option><option value="10">Audio 10</option>
+          <option value="11">Audio 11</option><option value="12">Audio 12</option>
+          <option value="13">Audio 13</option><option value="14">Audio 14</option>
+          <option value="15">Audio 15</option><option value="16">Audio 16</option>
+        </select>
+      </div>
+      <button class="btn primary" id="btnP1" disabled onclick="goTab(2)">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- Panel 2 -->
+  <div class="panel" id="panel2">
+    <div class="card">
+      <div class="field">
+        <label>Número de cédula</label>
+        <input type="text" id="inputCed" placeholder="Ej: 1010965225" oninput="onCedInput()"/>
+        <div class="confirm" id="confirmBox">Ingresa tu cédula para confirmar tu nombre</div>
+      </div>
+      <button class="btn primary" id="btnP2" disabled onclick="goTab(3)">Continuar →</button>
+      <button class="btn-back" onclick="goTab(1)">← Volver</button>
+    </div>
+  </div>
+
+  <!-- Panel 3 -->
+  <div class="panel" id="panel3">
+    <div class="card">
+      <div class="summary" id="summaryBox"></div>
+
+      <div class="signin-note">Inicia sesión con Google para enviar el audio a Drive</div>
+      <div class="google-wrap">
+        <div id="g_id_onload"
+          data-client_id="565521641707-6ajlsbo9il76nl6pdec5ib3v5u9lpoel.apps.googleusercontent.com"
+          data-callback="onGoogleSignIn"
+          data-auto_prompt="false">
+        </div>
+        <div class="g_id_signin"
+          data-type="standard"
+          data-size="large"
+          data-theme="outline"
+          data-text="signin_with"
+          data-shape="rectangular"
+          data-logo_alignment="left">
+        </div>
+      </div>
+      <div id="userInfo" style="text-align:center;font-size:13px;color:var(--accent);margin-bottom:0.75rem;min-height:20px;font-family:'DM Mono',monospace;"></div>
+
+      <div class="recorder">
+        <div class="waveform" id="waveform"></div>
+        <div class="timer" id="timer">0:00</div>
+        <div class="rec-controls">
+          <button class="btn-rec" id="btnRec" onclick="toggleRec()"><div class="dot" id="dot"></div></button>
+          <button class="btn-send" id="btnSend" disabled onclick="sendAudio()">Enviar a Drive</button>
+        </div>
+        <div class="status" id="statusMsg">Inicia sesión y presiona el círculo para grabar</div>
+      </div>
+      <button class="btn-back" onclick="goTab(2)">← Volver</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const CLIENT_ID = '565521641707-6ajlsbo9il76nl6pdec5ib3v5u9lpoel.apps.googleusercontent.com';
+const FOLDER_NAME = 'Audios_Semanales';
+
+const STUDENTS = {
+  "Programacion_1":{"1010965225":"Borrero Avila Juan Camilo","1011325166":"Cardenas Cerquera Gabriela","1030591550":"Castellanos Lopez Jostin Andres","1014990589":"Cotrina Tobos Juan Felipe","1073426930":"Cruz Lesmes Juan Jose","1025143455":"Duarte Frasser Ximena Alexandra","1011202922":"Garcia Pena Luis Esteban","1010965757":"Garcia Rodriguez Ian Damian","1141519545":"Gil Sierra Juan Esteban","1011324721":"Gonzalez Campo Isabella","1025144737":"Gonzalez Castellanos Jairo Nicolas","1016033458":"Gonzalez Hernandez Laura Isabella","1010966011":"Hernandez Rodriguez Vice Yuleisy","1033102234":"Jimenez Paez Juan Pablo","1021634166":"Lopez Ospina Tomas","1072424424":"Monroy Plata Laura Valentina","1069644826":"Pulido Beltran Maria Jose","1140918564":"Rodriguez Penagos Juan David","1010965721":"Rodriguez Valbuena Andres Felipe","1034780214":"Ruge Bernal Jeronimo","1013116480":"Ruge Prada Jothan Esteban","1019604909":"Suarez Tapias Luis Alejandro","123456":"Profe John Programacion"},
+  "Inferencia":{"1014864477":"Acosta Vega Ana Maria","1014482009":"Arguello Cera Sofia","1034518091":"Avila Luengas Tomas","1193579071":"Barrera Castaneda Hudy Nicolas","1014991510":"Bohorquez Bravo Paula Isabella","1023163023":"Buitrago Sanchez Daniela","1150184390":"Burgos Munoz Harold Andres","1033097334":"Calderon Pensamiento Isabella","1021675042":"Carrillo Hortua Juan Pablo","1019992530":"Cascante Camacho Diego Andres","1041980708":"Castro Lambrano Diego Alejandro","1025532121":"Duarte Mendieta David","1028485131":"Gonzalez Bermudez Mariana","1034662097":"Jimenez Aristizabal Juan Esteban","1011089561":"Martinez Nunez Diego Alejandro","1021669492":"Melo Rinta Miguel Angel","1012344638":"Pacheco Villagrande Daniel Estiven","1016946301":"Palacios Soler Santiago","1145926580":"Plaza Ensuncho Valery","1013265517":"Ramirez Cardenas Ianis","1012916497":"Rincon Gamba Daniel Santiago","1016952692":"Rojas Cala Santiago Jose","1011090724":"Romero Beltran Juan Andres","1016951733":"Rugeles Leon Tomas Eduardo","1025534755":"Tobar Aguirre Angie Milena","1141116278":"Trujillo Castro Juan Esteban","1027151892":"Valencia Bonilla Sary Alejandra","1019031823":"Verano Ruiz Samuel","1007645119":"Zainea Maya Jorge Orlando","1030573198":"Zambrano Mora Juan Andres","123":"Profe John Inferencia"}
+};
+
+let state = { materia:'', audio:'', cedula:'', nombre:'' };
+let accessToken = null;
+let mediaRecorder, audioChunks=[], timerInterval, seconds=0, isRecording=false, audioBlob=null, animFrame;
+
+// ── Google Sign-In ──
+function onGoogleSignIn(response) {
+  const req = new XMLHttpRequest();
+  // Exchange id_token for access token via token endpoint
+  // We use the authorization code flow via GIS
+  google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: 'https://www.googleapis.com/auth/drive.file',
+    callback: (tokenResponse) => {
+      if (tokenResponse.access_token) {
+        accessToken = tokenResponse.access_token;
+        document.getElementById('userInfo').textContent = '✓ Sesión iniciada — listo para grabar';
+        document.getElementById('statusMsg').textContent = 'Presiona el círculo para comenzar a grabar';
+      }
+    }
+  }).requestAccessToken();
+}
+
+// Init GIS token client on page load
+window.addEventListener('load', () => {
+  if (typeof google !== 'undefined') {
+    window._tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope: 'https://www.googleapis.com/auth/drive.file',
+      callback: (tokenResponse) => {
+        if (tokenResponse.access_token) {
+          accessToken = tokenResponse.access_token;
+          document.getElementById('userInfo').textContent = '✓ Sesión iniciada — listo para grabar';
+          document.getElementById('statusMsg').textContent = 'Presiona el círculo para comenzar a grabar';
+        }
+      }
+    });
+  }
+});
+
+// Override the signin button to use token flow
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.g_id_signin') || e.target.closest('[data-type="standard"]')) {
+    e.stopPropagation();
+    if (window._tokenClient) window._tokenClient.requestAccessToken();
+  }
+}, true);
+
+// ── Navigation ──
+function goTab(n) {
+  if (n===2 && (!state.materia||!state.audio)) return;
+  if (n===3 && !state.nombre) return;
+  [1,2,3].forEach(i => {
+    document.getElementById('panel'+i).classList.toggle('active', i===n);
+    document.getElementById('tab'+i).classList.toggle('active', i===n);
+    document.getElementById('tab'+i).classList.toggle('done', i<n);
+  });
+  if (n===3) buildSummary();
+}
+
+function onMateriaChange() { state.materia = document.getElementById('selMateria').value; checkP1(); }
+function checkP1() {
+  state.audio = document.getElementById('selAudio').value;
+  const ok = state.materia && state.audio;
+  const btn = document.getElementById('btnP1');
+  btn.disabled = !ok;
+}
+
+function onCedInput() {
+  const ced = document.getElementById('inputCed').value.trim();
+  state.cedula = ced;
+  const box = document.getElementById('confirmBox');
+  const btn = document.getElementById('btnP2');
+  if (ced.length < 3) { box.className='confirm'; box.textContent='Ingresa tu cédula para confirmar tu nombre'; btn.disabled=true; state.nombre=''; return; }
+  const nombre = STUDENTS[state.materia]?.[ced];
+  if (nombre) { state.nombre=nombre; box.className='confirm found'; box.textContent='✓ '+nombre; btn.disabled=false; }
+  else { state.nombre=''; box.className='confirm notfound'; box.textContent='Cédula no encontrada en '+state.materia.replace('_',' '); btn.disabled=true; }
+}
+
+function buildSummary() {
+  document.getElementById('summaryBox').innerHTML =
+    'Materia: <strong>'+state.materia.replace('_',' ')+'</strong> &nbsp;·&nbsp; Audio: <strong>'+state.audio+'</strong><br>'+
+    'Estudiante: <strong>'+state.nombre+'</strong><br>'+
+    'Archivo: <strong>'+getFileName()+'</strong>';
+}
+
+function getFileName() {
+  const now = new Date(), pad = n => String(n).padStart(2,'0');
+  return state.materia+'_'+state.cedula+'_audio'+state.audio+'_'+now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'_'+pad(now.getHours())+pad(now.getMinutes())+'.webm';
+}
+
+// ── Waveform ──
+function buildBars() {
+  const wf = document.getElementById('waveform'); wf.innerHTML='';
+  for (let i=0;i<24;i++) { const b=document.createElement('div'); b.className='bar'; b.style.height=Math.floor(8+Math.random()*28)+'px'; b.id='bar'+i; wf.appendChild(b); }
+}
+function resetBars() { for(let i=0;i<24;i++){const b=document.getElementById('bar'+i);if(b){b.style.height=Math.floor(8+Math.random()*28)+'px';b.style.background='var(--border)';}}}
+function animBars(analyser, data) {
+  animFrame=requestAnimationFrame(()=>animBars(analyser,data));
+  analyser.getByteFrequencyData(data);
+  for(let i=0;i<24;i++){const b=document.getElementById('bar'+i);if(!b)continue;const v=data[Math.floor(i*data.length/24)];b.style.height=Math.max(4,Math.round((v/255)*54))+'px';b.style.background='#C1440E';}
+}
+buildBars();
+
+// ── Recording ──
+async function toggleRec() {
+  if (!isRecording) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      const ctx = new AudioContext(), src = ctx.createMediaStreamSource(stream), analyser = ctx.createAnalyser();
+      analyser.fftSize=64; src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      audioChunks=[];
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+      mediaRecorder.onstop = () => {
+        audioBlob = new Blob(audioChunks, {type:'audio/webm'});
+        if (accessToken) { document.getElementById('btnSend').disabled=false; document.getElementById('btnSend').classList.add('ready'); }
+        document.getElementById('statusMsg').textContent = accessToken ? 'Grabación lista. Presiona "Enviar a Drive".' : 'Grabación lista. Inicia sesión con Google para enviar.';
+        document.getElementById('statusMsg').className = 'status ok';
+        resetBars(); cancelAnimationFrame(animFrame); stream.getTracks().forEach(t=>t.stop());
+      };
+      mediaRecorder.start(); isRecording=true; seconds=0;
+      document.getElementById('timer').textContent='0:00';
+      timerInterval=setInterval(()=>{seconds++;document.getElementById('timer').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');},1000);
+      document.getElementById('btnRec').classList.add('on');
+      document.getElementById('dot').classList.add('on');
+      document.getElementById('statusMsg').textContent='Grabando… presiona de nuevo para detener';
+      document.getElementById('statusMsg').className='status';
+      document.getElementById('btnSend').disabled=true;
+      document.getElementById('btnSend').classList.remove('ready');
+      audioBlob=null; animBars(analyser,data);
+    } catch(e) {
+      document.getElementById('statusMsg').textContent='No se pudo acceder al micrófono. Verifica los permisos.';
+      document.getElementById('statusMsg').className='status err';
+    }
+  } else {
+    mediaRecorder.stop(); isRecording=false; clearInterval(timerInterval);
+    document.getElementById('btnRec').classList.remove('on');
+    document.getElementById('dot').classList.remove('on');
+  }
+}
+
+// ── Upload to Drive ──
+async function sendAudio() {
+  if (!audioBlob || !accessToken) return;
+  const btn = document.getElementById('btnSend'), msg = document.getElementById('statusMsg');
+  btn.disabled=true; msg.textContent='Buscando carpeta en Drive…'; msg.className='status';
+
+  try {
+    // Find or create folder
+    let folderId = await findOrCreateFolder();
+
+    // Upload file
+    msg.textContent='Subiendo audio…';
+    const fileName = getFileName();
+    const metadata = { name: fileName, parents: [folderId] };
+    const form = new FormData();
+    form.append('metadata', new Blob([JSON.stringify(metadata)], {type:'application/json'}));
+    form.append('file', audioBlob, fileName);
+
+    const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+      method:'POST',
+      headers:{ Authorization:'Bearer '+accessToken },
+      body: form
+    });
+
+    if (res.ok) {
+      msg.textContent='✓ Audio enviado correctamente a Google Drive';
+      msg.className='status ok';
+      btn.classList.remove('ready');
+      audioBlob=null;
+      document.getElementById('timer').textContent='0:00';
+      resetBars();
+    } else {
+      throw new Error('Upload failed: '+res.status);
+    }
+  } catch(e) {
+    msg.textContent='Error al subir: '+e.message+'. Intenta de nuevo.';
+    msg.className='status err';
+    btn.disabled=false;
+  }
+}
+
+async function findOrCreateFolder() {
+  // Search for folder
+  const search = await fetch(
+    `https://www.googleapis.com/drive/v3/files?q=name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false&fields=files(id,name)`,
+    { headers:{ Authorization:'Bearer '+accessToken } }
+  );
+  const data = await search.json();
+  if (data.files && data.files.length > 0) return data.files[0].id;
+
+  // Create folder
+  const create = await fetch('https://www.googleapis.com/drive/v3/files', {
+    method:'POST',
+    headers:{ Authorization:'Bearer '+accessToken, 'Content-Type':'application/json' },
+    body: JSON.stringify({ name: FOLDER_NAME, mimeType:'application/vnd.google-apps.folder' })
+  });
+  const folder = await create.json();
+  return folder.id;
+}
+</script>
+</body>
+</html>
